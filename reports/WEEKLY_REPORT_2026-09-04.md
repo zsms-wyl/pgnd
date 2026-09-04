@@ -40,8 +40,17 @@
 
 - 轨迹：`xyz (825, 15000, 3)` 固定身份组织体轨迹（对齐 PGND traj.npz）
 - 3D 动态播放器：three.js 自由视角+时间轴（查看/3D动态播放.html）
-- 对比视频：同视角 3D vs 原图（02 面板）
 - 代码已推 GitHub tissue-3d-extraction 分支（scripts/tissue_3d/tracking/）
+
+### 可视化资产（本目录 `WEEKLY_REPORT_2026-09-04_assets/`）
+
+| 文件 | 内容 |
+|---|---|
+| **grasp5_trackv3_495_700.mp4** | 身份保持追踪对比视频（左=3D渲染 右=原图，抓取段 495-700） |
+| grasp5_dyn_keyframes.jpg | 6 个关键时刻组织体（495准备/580夹住/700夹持/900夹持/1200释放/1300） |
+| track_side_compare.jpg | 粒子高度剖面（夹住/夹持/释放三态 vs 台面） |
+
+> 网页动态版：`查看/3D动态播放.html`（局域网 http://192.168.0.10:8800/查看/3D动态播放.html）
 
 ## 六、下一步
 
