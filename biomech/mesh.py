@@ -47,6 +47,16 @@ class SurfaceMesh:
         tri = self.vertices[self.faces]
         return torch.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0], dim=1)
 
+    @property
+    def vertex_normals(self) -> torch.Tensor:
+        """面积加权的单位顶点法向。"""
+
+        face_normals = self.rest_face_normals
+        normals = torch.zeros_like(self.vertices)
+        for corner in range(3):
+            normals.index_add_(0, self.faces[:, corner], face_normals)
+        return normals / torch.linalg.vector_norm(normals, dim=1, keepdim=True).clamp_min(1e-12)
+
 
 def regular_grid_mesh(
     rows: int,

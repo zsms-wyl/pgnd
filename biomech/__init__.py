@@ -7,11 +7,22 @@ from .evaluation import (
     evaluate_forecaster,
     leave_one_action_out,
 )
+from .contact import (
+    ContactConfig,
+    ContactObservation,
+    ContactState,
+    ContactStateMachine,
+    infer_contact_schedule,
+)
 from .mesh import SurfaceMesh, regular_grid_mesh
 from .solver import KinematicContact, QuasiStaticShell, ShellParameters
 
 __all__ = [
     "ActionSplit",
+    "ContactConfig",
+    "ContactObservation",
+    "ContactState",
+    "ContactStateMachine",
     "ForecastInputs",
     "ForecastTargets",
     "KinematicContact",
@@ -19,6 +30,7 @@ __all__ = [
     "ShellParameters",
     "SurfaceMesh",
     "evaluate_forecaster",
+    "infer_contact_schedule",
     "leave_one_action_out",
     "regular_grid_mesh",
 ]

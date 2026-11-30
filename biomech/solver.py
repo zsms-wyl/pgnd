@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Mapping
+from typing import Literal, Mapping
 
 import torch
 
@@ -38,6 +38,9 @@ class KinematicContact:
     indices: torch.Tensor
     targets: torch.Tensor
     weights: torch.Tensor | None = None
+    mode: Literal["stick", "slip"] = "stick"
+    normals: torch.Tensor | None = None
+    tangential_ratio: float = 0.05
 
     def validate(self, n_vertices: int) -> None:
         if self.indices.ndim != 1:
@@ -50,6 +53,13 @@ class KinematicContact:
             raise ValueError("contact indices 越界")
         if self.weights is not None and self.weights.shape != (len(self.indices),):
             raise ValueError("contact weights 必须是 (C,)")
+        if self.mode not in ("stick", "slip"):
+            raise ValueError("contact mode 必须是 stick 或 slip")
+        if not 0 <= self.tangential_ratio <= 1:
+            raise ValueError("tangential_ratio 必须在 [0, 1]")
+        if self.mode == "slip":
+            if self.normals is None or self.normals.shape != (len(self.indices), 3):
+                raise ValueError("slip 接触必须提供 (C, 3) normals")
 
 
 class QuasiStaticShell:
@@ -122,7 +132,18 @@ class QuasiStaticShell:
             contact.validate(len(x))
             idx = contact.indices.to(device=x.device, dtype=torch.long)
             targets = contact.targets.to(device=x.device, dtype=x.dtype)
-            residual2 = (x[idx] - targets).square().sum(1)
+            residual = x[idx] - targets
+            if contact.mode == "slip":
+                normals = contact.normals.to(device=x.device, dtype=x.dtype)
+                normals = normals / torch.linalg.vector_norm(
+                    normals, dim=1, keepdim=True
+                ).clamp_min(1e-12)
+                normal_residual = (residual * normals).sum(1, keepdim=True) * normals
+                tangent_residual = residual - normal_residual
+                residual2 = normal_residual.square().sum(1)
+                residual2 = residual2 + contact.tangential_ratio * tangent_residual.square().sum(1)
+            else:
+                residual2 = residual.square().sum(1)
             if contact.weights is not None:
                 weights = contact.weights.to(device=x.device, dtype=x.dtype)
                 residual2 = residual2 * weights

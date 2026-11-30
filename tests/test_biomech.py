@@ -4,6 +4,12 @@ import unittest
 
 import torch
 
+from biomech.contact import (
+    ContactConfig,
+    ContactObservation,
+    ContactState,
+    infer_contact_schedule,
+)
 from biomech.evaluation import (
     ActionSplit,
     ForecastInputs,
@@ -14,6 +20,7 @@ from biomech.evaluation import (
 )
 from biomech.mesh import regular_grid_mesh
 from biomech.solver import KinematicContact, QuasiStaticShell, ShellParameters
+from biomech.data.grasp1_actions import RobotTrajectory, segment_motion_actions
 
 
 class MeshTest(unittest.TestCase):
@@ -22,6 +29,62 @@ class MeshTest(unittest.TestCase):
         self.assertEqual(mesh.vertices.shape, (20, 3))
         self.assertEqual(mesh.faces.shape, (24, 3))
         self.assertTrue(torch.all(mesh.edges[:, 0] < mesh.edges[:, 1]))
+
+
+class ContactStateTest(unittest.TestCase):
+    def test_full_contact_cycle(self) -> None:
+        obs = [
+            ContactObservation(0.012, 1.0, 0.0),
+            ContactObservation(0.007, 1.0, 0.0002),
+            ContactObservation(0.007, 0.2, 0.0002),
+            ContactObservation(0.007, 0.2, 0.0020),
+            ContactObservation(0.009, 0.2, 0.0002),
+            ContactObservation(0.009, 0.9, 0.0002),
+            ContactObservation(0.011, 0.9, 0.0002),
+        ]
+        self.assertEqual(
+            infer_contact_schedule(obs),
+            [
+                ContactState.FREE,
+                ContactState.NEAR,
+                ContactState.STICK,
+                ContactState.SLIP,
+                ContactState.STICK,
+                ContactState.RELEASED,
+                ContactState.FREE,
+            ],
+        )
+
+    def test_distance_hysteresis(self) -> None:
+        config = ContactConfig(enter_distance_m=0.008, leave_distance_m=0.010)
+        states = infer_contact_schedule(
+            [
+                ContactObservation(0.007, 1.0, 0.0),
+                ContactObservation(0.009, 1.0, 0.0),
+                ContactObservation(0.011, 1.0, 0.0),
+            ],
+            config,
+        )
+        self.assertEqual(states, [ContactState.NEAR, ContactState.NEAR, ContactState.FREE])
+
+
+class ActionSegmentationTest(unittest.TestCase):
+    def test_segments_complete_actions_and_marks_grasp(self) -> None:
+        import numpy as np
+
+        position = np.zeros((40, 3), dtype=np.float64)
+        position[3:14, 0] = np.linspace(0.0, 0.002, 11)
+        position[14:24, 0] = 0.002
+        position[24:36, 1] = np.linspace(0.0, 0.0022, 12)
+        position[36:, 1] = 0.0022
+        jaw = np.ones(40)
+        jaw[24:36] = 0.0
+        trajectory = RobotTrajectory(np.arange(40), position, jaw)
+        actions = segment_motion_actions(trajectory)
+        self.assertEqual(len(actions), 2)
+        self.assertFalse(actions[0].is_grasped)
+        self.assertTrue(actions[1].is_grasped)
+        self.assertGreater(actions[1].net_displacement_m, 0.002)
 
 
 class SolverTest(unittest.TestCase):
@@ -73,6 +136,30 @@ class SolverTest(unittest.TestCase):
             strong_state[far] - self.mesh.vertices[far], dim=1
         ).mean()
         self.assertLess(float(strong_motion), float(weak_motion))
+
+    def test_slip_weakens_tangential_contact(self) -> None:
+        radius = torch.linalg.vector_norm(self.mesh.vertices[:, :2], dim=1)
+        contact_idx = torch.where(radius < 0.006)[0]
+        target = self.mesh.vertices[contact_idx] + torch.tensor([0.004, 0.0, 0.0])
+        normals = self.mesh.vertex_normals[contact_idx]
+        solver = QuasiStaticShell(
+            self.mesh,
+            ShellParameters(attachment=0.03, contact=400.0),
+        )
+        stick, _ = solver.solve(KinematicContact(contact_idx, target), max_iter=80)
+        slip, _ = solver.solve(
+            KinematicContact(
+                contact_idx,
+                target,
+                mode="slip",
+                normals=normals,
+                tangential_ratio=0.01,
+            ),
+            max_iter=80,
+        )
+        stick_x = (stick[contact_idx, 0] - self.mesh.vertices[contact_idx, 0]).abs().mean()
+        slip_x = (slip[contact_idx, 0] - self.mesh.vertices[contact_idx, 0]).abs().mean()
+        self.assertLess(float(slip_x), float(stick_x))
 
 
 class EvaluationTest(unittest.TestCase):
