@@ -1,0 +1,62 @@
+{
+  "protocol": "forecast_no_future_gt",
+  "unit": "mm",
+  "n_vertices": 169,
+  "n_faces": 288,
+  "n_contact": 13,
+  "still": {
+    "mean_epe": 2.403610543381929,
+    "rmse": 2.8809946194042313,
+    "final_epe": 4.5600106984511415,
+    "per_step_epe": [
+      0.5883295936942474,
+      1.203776500826356,
+      1.8791834640922493,
+      2.649521105578679,
+      3.5408418976489,
+      4.5600106984511415
+    ],
+    "pred_mean_amplitude": 0.0,
+    "gt_mean_amplitude": 2.403610543381929,
+    "amplitude_ratio": 0.0,
+    "top10_amplitude_ratio": 0.0,
+    "moving_direction_cosine": 0.0
+  },
+  "constant_velocity": {
+    "mean_epe": 2.403610543381929,
+    "rmse": 2.8809946194042313,
+    "final_epe": 4.5600106984511415,
+    "per_step_epe": [
+      0.5883295936942474,
+      1.203776500826356,
+      1.8791834640922493,
+      2.649521105578679,
+      3.5408418976489,
+      4.5600106984511415
+    ],
+    "pred_mean_amplitude": 0.0,
+    "gt_mean_amplitude": 2.403610543381929,
+    "amplitude_ratio": 0.0,
+    "top10_amplitude_ratio": 0.0,
+    "moving_direction_cosine": 0.0
+  },
+  "physics": {
+    "mean_epe": 0.022199459912420286,
+    "rmse": 0.02782402078700185,
+    "final_epe": 0.025954209512511546,
+    "per_step_epe": [
+      0.006990481153168149,
+      0.031365970285621846,
+      0.029088326733807426,
+      0.019715182604536245,
+      0.020082589184876518,
+      0.025954209512511546
+    ],
+    "pred_mean_amplitude": 2.397238883049321,
+    "gt_mean_amplitude": 2.403610543381929,
+    "amplitude_ratio": 0.9973491294793362,
+    "top10_amplitude_ratio": 1.0016812293067838,
+    "moving_direction_cosine": 0.9999936685181997
+  },
+  "physics_flipped_face_fraction_final": 0.0
+}

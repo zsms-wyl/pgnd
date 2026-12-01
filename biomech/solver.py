@@ -12,6 +12,7 @@ from typing import Literal, Mapping
 import torch
 
 from .mesh import SurfaceMesh
+from .jaws import DualJawContact, capsule_signed_distance
 
 
 @dataclass(frozen=True)
@@ -20,11 +21,33 @@ class ShellParameters:
     bending: float = 0.02
     attachment: float = 0.02
     contact: float = 200.0
+    collision: float = 2000.0
+    bending_mode: Literal["dihedral", "laplacian"] = "dihedral"
 
     def __post_init__(self) -> None:
-        for name, value in vars(self).items():
+        for name in ("membrane", "bending", "attachment", "contact", "collision"):
+            value = getattr(self, name)
             if value < 0:
                 raise ValueError(f"{name} 必须非负")
+        if self.bending_mode not in ("dihedral", "laplacian"):
+            raise ValueError("bending_mode 必须是 dihedral 或 laplacian")
+
+
+def dihedral_angles(vertices: torch.Tensor, hinges: torch.Tensor) -> torch.Tensor:
+    """Signed angle between neighboring faces, in radians."""
+
+    if not len(hinges):
+        return vertices.new_zeros((0,))
+    a, b, c, d = vertices[hinges].unbind(1)
+    edge = b - a
+    first = torch.cross(edge, c - a, dim=1)
+    second = torch.cross(-edge, d - b, dim=1)
+    first = first / torch.linalg.vector_norm(first, dim=1, keepdim=True).clamp_min(1e-12)
+    second = second / torch.linalg.vector_norm(second, dim=1, keepdim=True).clamp_min(1e-12)
+    edge = edge / torch.linalg.vector_norm(edge, dim=1, keepdim=True).clamp_min(1e-12)
+    cosine = (first * second).sum(1)
+    sine = (torch.cross(first, second, dim=1) * edge).sum(1)
+    return torch.atan2(sine, cosine)
 
 
 @dataclass(frozen=True)
@@ -75,6 +98,8 @@ class QuasiStaticShell:
         self.parameters = parameters
         self.x0 = mesh.vertices
         self.edges = mesh.edges
+        self.hinges = mesh.hinges
+        self.rest_dihedral = dihedral_angles(self.x0, self.hinges)
         i, j = self.edges.unbind(1)
         self.rest_lengths = torch.linalg.vector_norm(self.x0[i] - self.x0[j], dim=1)
         if torch.any(self.rest_lengths <= 0):
@@ -99,7 +124,7 @@ class QuasiStaticShell:
         self.degree = degree.clamp_min(1)
 
     def energy_terms(
-        self, x: torch.Tensor, contact: KinematicContact | None = None
+        self, x: torch.Tensor, contact: KinematicContact | DualJawContact | None = None
     ) -> Mapping[str, torch.Tensor]:
         """返回各能量项；所有项都按元素数归一化，便于跨网格调参。"""
 
@@ -112,14 +137,22 @@ class QuasiStaticShell:
         relative_stretch = (lengths - self.rest_lengths) / self.rest_lengths
         membrane = 0.5 * p.membrane * relative_stretch.square().mean()
 
-        # 离散薄板弯曲代理：位移场的 umbrella Laplacian。
-        # 对平移为零；在规则网格内部对仿射位移近似为零。
         u = x - self.x0
-        neighbour_sum = torch.zeros_like(u)
-        neighbour_sum.index_add_(0, i, u[j])
-        neighbour_sum.index_add_(0, j, u[i])
-        lap_u = u - neighbour_sum / self.degree[:, None]
-        bending = 0.5 * p.bending * lap_u.square().sum(1).mean()
+        if p.bending_mode == "dihedral":
+            angles = dihedral_angles(x, self.hinges)
+            delta = angles - self.rest_dihedral
+            wrapped = torch.atan2(torch.sin(delta), torch.cos(delta))
+            bending = (
+                0.5 * p.bending * wrapped.square().mean()
+                if len(wrapped) else x.new_zeros(())
+            )
+        else:
+            # Historical surrogate for ablation against the physical hinge term.
+            neighbour_sum = torch.zeros_like(u)
+            neighbour_sum.index_add_(0, i, u[j])
+            neighbour_sum.index_add_(0, j, u[i])
+            lap_u = u - neighbour_sum / self.degree[:, None]
+            bending = 0.5 * p.bending * lap_u.square().sum(1).mean()
 
         attachment = (
             0.5
@@ -128,7 +161,39 @@ class QuasiStaticShell:
         )
 
         contact_energy = x.new_zeros(())
-        if contact is not None and len(contact.indices):
+        collision_energy = x.new_zeros(())
+        if isinstance(contact, DualJawContact):
+            # Two unilateral capsule constraints: vertices outside either jaw
+            # receive exactly zero collision energy.  No tissue GT enters here.
+            signed, _, _ = capsule_signed_distance(x, contact.pose)
+            penetration = torch.relu(-signed)
+            rest_signed, _, _ = capsule_signed_distance(self.x0, contact.pose)
+            support = int((rest_signed <= 2 * contact.pose.geometry.radius_m).sum())
+            collision_energy = (
+                0.5 * p.collision * penetration.square().sum() / max(support, 1)
+            )
+            if contact.mode != "free" and contact.anchors is not None:
+                anchors = contact.anchors
+                idx = anchors.indices.to(device=x.device, dtype=torch.long)
+                if idx.numel() and (int(idx.min()) < 0 or int(idx.max()) >= len(x)):
+                    raise ValueError("jaw anchor indices out of range")
+                if len(idx):
+                    targets, normals = contact.anchor_targets()
+                    targets = targets.to(device=x.device, dtype=x.dtype)
+                    normals = normals.to(device=x.device, dtype=x.dtype)
+                    residual = x[idx] - targets
+                    if contact.mode == "slip":
+                        normals = normals / torch.linalg.vector_norm(
+                            normals, dim=1, keepdim=True
+                        ).clamp_min(1e-12)
+                        normal_residual = (residual * normals).sum(1, keepdim=True) * normals
+                        tangent_residual = residual - normal_residual
+                        residual2 = normal_residual.square().sum(1)
+                        residual2 += contact.tangential_ratio * tangent_residual.square().sum(1)
+                    else:
+                        residual2 = residual.square().sum(1)
+                    contact_energy = 0.5 * p.contact * residual2.mean()
+        elif contact is not None and len(contact.indices):
             contact.validate(len(x))
             idx = contact.indices.to(device=x.device, dtype=torch.long)
             targets = contact.targets.to(device=x.device, dtype=x.dtype)
@@ -154,11 +219,12 @@ class QuasiStaticShell:
             "bending": bending,
             "attachment": attachment,
             "contact": contact_energy,
+            "collision": collision_energy,
         }
 
     def solve(
         self,
-        contact: KinematicContact | None = None,
+        contact: KinematicContact | DualJawContact | None = None,
         *,
         initial: torch.Tensor | None = None,
         max_iter: int = 100,

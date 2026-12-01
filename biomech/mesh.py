@@ -43,6 +43,31 @@ class SurfaceMesh:
         return torch.unique(edges, dim=0)
 
     @property
+    def hinges(self) -> torch.Tensor:
+        """Interior oriented hinges (edge a-b, opposite vertices c-d).
+
+        Boundary edges have one face and are omitted.  More than two faces on
+        an edge or inconsistent face winding would make dihedral bending
+        ambiguous and is rejected.
+        """
+
+        incidence: dict[tuple[int, int], list[tuple[int, int, int]]] = {}
+        for a, b, c in self.faces.detach().cpu().tolist():
+            for start, end, opposite in ((a, b, c), (b, c, a), (c, a, b)):
+                key = (min(start, end), max(start, end))
+                incidence.setdefault(key, []).append((start, end, opposite))
+        hinges = []
+        for neighbors in incidence.values():
+            if len(neighbors) > 2:
+                raise ValueError("nonmanifold edge has more than two faces")
+            if len(neighbors) == 2:
+                (a, b, c), (other_a, other_b, d) = neighbors
+                if (other_a, other_b) != (b, a):
+                    raise ValueError("adjacent faces have inconsistent winding")
+                hinges.append((a, b, c, d))
+        return torch.as_tensor(hinges, dtype=torch.long, device=self.faces.device).reshape(-1, 4)
+
+    @property
     def rest_face_normals(self) -> torch.Tensor:
         tri = self.vertices[self.faces]
         return torch.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0], dim=1)

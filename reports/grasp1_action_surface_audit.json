@@ -1,0 +1,200 @@
+{
+  "protocol": "complete_actions_no_future_tissue_gt",
+  "selection_rule": "prefer fit-ready, then continuous tracks, then nearest jaw surface",
+  "fit_ready": false,
+  "actions": [
+    {
+      "action_id": "action_017",
+      "start_frame": 1626,
+      "end_frame": 1652,
+      "selected": {
+        "episode": "episode_0069",
+        "raw_frame_start": 1626,
+        "raw_frame_end": 1652,
+        "local_start": 6,
+        "local_stop_exclusive": 33,
+        "n_points": 500,
+        "continuous_tracks": 0,
+        "continuous_track_fraction": 0.0,
+        "camera_indices_count": 713,
+        "jaw_surface_gap_p01_mm": 147.8435817392868,
+        "hand_eye_fit_median_mm": 0.7037260770568842,
+        "fit_ready": false,
+        "quality_flags": [
+          "camera_indices_count_mismatch",
+          "too_few_continuous_tracks",
+          "jaw_surface_depth_mismatch"
+        ]
+      },
+      "candidates": [
+        {
+          "episode": "episode_0069",
+          "raw_frame_start": 1626,
+          "raw_frame_end": 1652,
+          "local_start": 6,
+          "local_stop_exclusive": 33,
+          "n_points": 500,
+          "continuous_tracks": 0,
+          "continuous_track_fraction": 0.0,
+          "camera_indices_count": 713,
+          "jaw_surface_gap_p01_mm": 147.8435817392868,
+          "hand_eye_fit_median_mm": 0.7037260770568842,
+          "fit_ready": false,
+          "quality_flags": [
+            "camera_indices_count_mismatch",
+            "too_few_continuous_tracks",
+            "jaw_surface_depth_mismatch"
+          ]
+        }
+      ]
+    },
+    {
+      "action_id": "action_018",
+      "start_frame": 1674,
+      "end_frame": 1683,
+      "selected": {
+        "episode": "episode_0069",
+        "raw_frame_start": 1674,
+        "raw_frame_end": 1683,
+        "local_start": 54,
+        "local_stop_exclusive": 64,
+        "n_points": 500,
+        "continuous_tracks": 0,
+        "continuous_track_fraction": 0.0,
+        "camera_indices_count": 713,
+        "jaw_surface_gap_p01_mm": 108.36845610236205,
+        "hand_eye_fit_median_mm": 0.7037260770568842,
+        "fit_ready": false,
+        "quality_flags": [
+          "camera_indices_count_mismatch",
+          "too_few_continuous_tracks",
+          "jaw_surface_depth_mismatch"
+        ]
+      },
+      "candidates": [
+        {
+          "episode": "episode_0069",
+          "raw_frame_start": 1674,
+          "raw_frame_end": 1683,
+          "local_start": 54,
+          "local_stop_exclusive": 64,
+          "n_points": 500,
+          "continuous_tracks": 0,
+          "continuous_track_fraction": 0.0,
+          "camera_indices_count": 713,
+          "jaw_surface_gap_p01_mm": 108.36845610236205,
+          "hand_eye_fit_median_mm": 0.7037260770568842,
+          "fit_ready": false,
+          "quality_flags": [
+            "camera_indices_count_mismatch",
+            "too_few_continuous_tracks",
+            "jaw_surface_depth_mismatch"
+          ]
+        }
+      ]
+    },
+    {
+      "action_id": "action_019",
+      "start_frame": 1710,
+      "end_frame": 1721,
+      "selected": {
+        "episode": "episode_0069",
+        "raw_frame_start": 1710,
+        "raw_frame_end": 1721,
+        "local_start": 90,
+        "local_stop_exclusive": 102,
+        "n_points": 500,
+        "continuous_tracks": 9,
+        "continuous_track_fraction": 0.018,
+        "camera_indices_count": 713,
+        "jaw_surface_gap_p01_mm": 92.3478944959827,
+        "hand_eye_fit_median_mm": 0.7037260770568842,
+        "fit_ready": false,
+        "quality_flags": [
+          "camera_indices_count_mismatch",
+          "too_few_continuous_tracks",
+          "jaw_surface_depth_mismatch"
+        ]
+      },
+      "candidates": [
+        {
+          "episode": "episode_0069",
+          "raw_frame_start": 1710,
+          "raw_frame_end": 1721,
+          "local_start": 90,
+          "local_stop_exclusive": 102,
+          "n_points": 500,
+          "continuous_tracks": 9,
+          "continuous_track_fraction": 0.018,
+          "camera_indices_count": 713,
+          "jaw_surface_gap_p01_mm": 92.3478944959827,
+          "hand_eye_fit_median_mm": 0.7037260770568842,
+          "fit_ready": false,
+          "quality_flags": [
+            "camera_indices_count_mismatch",
+            "too_few_continuous_tracks",
+            "jaw_surface_depth_mismatch"
+          ]
+        }
+      ]
+    },
+    {
+      "action_id": "action_020",
+      "start_frame": 2231,
+      "end_frame": 2241,
+      "selected": {
+        "episode": "episode_0037",
+        "raw_frame_start": 2231,
+        "raw_frame_end": 2241,
+        "local_start": 11,
+        "local_stop_exclusive": 22,
+        "n_points": 65152,
+        "continuous_tracks": 20449,
+        "continuous_track_fraction": 0.31386603634577603,
+        "camera_indices_count": 65152,
+        "jaw_surface_gap_p01_mm": 71.3226440021577,
+        "hand_eye_fit_median_mm": 0.7037260770568842,
+        "fit_ready": false,
+        "quality_flags": [
+          "jaw_surface_depth_mismatch"
+        ]
+      },
+      "candidates": [
+        {
+          "episode": "episode_0037",
+          "raw_frame_start": 2231,
+          "raw_frame_end": 2241,
+          "local_start": 11,
+          "local_stop_exclusive": 22,
+          "n_points": 65152,
+          "continuous_tracks": 20449,
+          "continuous_track_fraction": 0.31386603634577603,
+          "camera_indices_count": 65152,
+          "jaw_surface_gap_p01_mm": 71.3226440021577,
+          "hand_eye_fit_median_mm": 0.7037260770568842,
+          "fit_ready": false,
+          "quality_flags": [
+            "jaw_surface_depth_mismatch"
+          ]
+        },
+        {
+          "episode": "episode_0036",
+          "raw_frame_start": 2231,
+          "raw_frame_end": 2241,
+          "local_start": 71,
+          "local_stop_exclusive": 82,
+          "n_points": 63770,
+          "continuous_tracks": 18859,
+          "continuous_track_fraction": 0.2957346714756155,
+          "camera_indices_count": 63770,
+          "jaw_surface_gap_p01_mm": 69.64400365911852,
+          "hand_eye_fit_median_mm": 0.7037260770568842,
+          "fit_ready": false,
+          "quality_flags": [
+            "jaw_surface_depth_mismatch"
+          ]
+        }
+      ]
+    }
+  ]
+}
